@@ -7,8 +7,45 @@ try { muted = localStorage.getItem('gd_muted') === '1'; } catch (e) { /* ignore 
 export function initAudio() {
   try {
     if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
-    if (ctx.state === 'suspended') ctx.resume();
+    if (ctx.state !== 'running') ctx.resume();
   } catch (e) { ctx = null; }
+}
+
+// Mobile browsers only unlock audio on a finished tap (touchend / click), not on touchstart.
+// Also: iOS mutes Web Audio when the ringer switch is on silent, unless a media element is playing.
+let silentEl = null;
+function silentWavUrl() {
+  const n = 800; // ~0.1 s of silence @8 kHz
+  const buf = new ArrayBuffer(44 + n);
+  const v = new DataView(buf);
+  const s = (o, str) => [...str].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+  s(0, 'RIFF'); v.setUint32(4, 36 + n, true); s(8, 'WAVE'); s(12, 'fmt ');
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true);
+  s(36, 'data'); v.setUint32(40, n, true);
+  new Uint8Array(buf, 44).fill(128);
+  return URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
+}
+
+export function installAudioUnlock() {
+  const unlock = () => {
+    try {
+      if (navigator.audioSession) navigator.audioSession.type = 'playback';
+      initAudio();
+      if (!silentEl) {
+        silentEl = new Audio(silentWavUrl());
+        silentEl.loop = true;
+        silentEl.setAttribute('playsinline', '');
+      }
+      silentEl.play().catch(() => {});
+      if (ctx) {
+        const b = ctx.createBuffer(1, 1, 22050);
+        const src = ctx.createBufferSource();
+        src.buffer = b; src.connect(ctx.destination); src.start(0);
+      }
+    } catch (e) { /* ignore */ }
+  };
+  ['touchend', 'pointerup', 'click', 'keydown'].forEach((ev) => document.addEventListener(ev, unlock, { passive: true }));
 }
 
 function tone(freq, dur, type = 'square', vol = 0.06, slideTo = 0, delay = 0) {
