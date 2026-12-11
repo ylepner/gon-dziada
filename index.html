@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#070b24" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>GOŃ DZIADA!</title>
+  <style>
+    html, body {
+      margin: 0; height: 100%; overflow: hidden; background: #05070f;
+      touch-action: none; overscroll-behavior: none;
+      -webkit-user-select: none; user-select: none;
+      -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
+    }
+    #wrap {
+      position: fixed; inset: 0; box-sizing: border-box;
+      padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    }
+    #game { width: 100%; height: 100%; }
+    canvas { touch-action: none; display: block; }
+    #rotate {
+      display: none; position: fixed; inset: 0; z-index: 10; background: #05070f; color: #ffe135;
+      font: bold 22px "Courier New", monospace; align-items: center; justify-content: center; text-align: center;
+    }
+    @media (orientation: landscape) and (max-height: 520px) { #rotate { display: flex; } }
+  </style>
+</head>
+<body>
+  <div id="wrap"><div id="game"></div></div>
+  <div id="rotate">Obróć telefon<br />do pionu</div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
