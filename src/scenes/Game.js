@@ -195,9 +195,16 @@ export default class Game extends Phaser.Scene {
   }
 
   refreshEggs() {
-    this.tEgg.setText(String(this.eggsLeft));
-    this.tEggBtn.setText('×' + this.eggsLeft);
-    this.btnEgg.t.setAlpha(this.eggsLeft ? 1 : 0.5);
+    this.tEgg.setText(String(this.eggsLeft)).setColor(this.eggsLeft < 0 ? '#ff6b6b' : '#ffffff');
+    if (this.eggsLeft < 0) {
+      // eggs owed: make it unmistakable on the button
+      this.eggIcon.setVisible(false);
+      this.tEggBtn.setText('MINUS ' + Math.abs(this.eggsLeft)).setOrigin(0.5, 0.5).setPosition(270, 596).setFontSize(16).setStroke('#a00000', 5);
+    } else {
+      this.eggIcon.setVisible(true);
+      this.tEggBtn.setText('×' + this.eggsLeft).setOrigin(0, 0.5).setPosition(284, 596).setFontSize(12).setStroke('#000000', 2);
+    }
+    this.btnEgg.t.setAlpha(this.eggsLeft > 0 ? 1 : 0.5);
     this.tweens.add({ targets: this.tEgg, scale: 1.4, duration: 80, yoyo: true });
   }
 
@@ -397,7 +404,7 @@ export default class Game extends Phaser.Scene {
     this.coachSay(Phaser.Utils.Array.GetRandom(pool));
   }
 
-  // Game stops; the player must tap TAK or NIE.
+  // Game stops; the player must tap TAK or NIE. The answer appears in the same dialog.
   askRelay() {
     if (this.modal) return;
     this.modal = true;
@@ -409,33 +416,47 @@ export default class Game extends Phaser.Scene {
     sfx.play('bubble');
     const ui = [];
     const D = 150;
-    ui.push(this.add.rectangle(0, 0, W, H, 0x000000, 0.65).setOrigin(0).setDepth(D).setInteractive());
+    const overlay = this.add.rectangle(0, 0, W, H, 0x000000, 0.65).setOrigin(0).setDepth(D).setInteractive();
+    ui.push(overlay);
     const g = this.add.graphics().setDepth(D + 1);
     g.fillStyle(0xffffff, 1); g.fillRoundedRect(30, 200, 300, 110, 12);
     g.fillTriangle(70, 309, 90, 309, 66, 330);
     ui.push(g);
     ui.push(this.add.image(62, 262, 'm2_1').setScale(3).setDepth(D + 2));
     ui.push(txt(this, 96, 212, 'KLUBOWICZ', 10, '#8a93b8', { st: 0 }).setDepth(D + 2));
-    ui.push(txt(this, 96, 232, RELAY_Q, 17, '#10142b', { st: 0, w: 220 }).setDepth(D + 2));
-    const close = (answer) => {
+    const body = txt(this, 96, 232, RELAY_Q, 17, '#10142b', { st: 0, w: 220 }).setDepth(D + 2);
+    ui.push(body);
+
+    const closeDialog = () => {
       ui.forEach((o) => o.destroy());
       this.modal = false;
       this.paused = false;
       this.time.paused = false;
       this.tweens.resumeAll();
       this.jumpBuf = 0;
-      sfx.play('banana');
-      bubble(this, PLAYER_X + 10, this.py - 62, answer ? 'Tak!' : 'Nie.', 1300, { size: 13, w: 60 });
-      // the coach answers first; no other coach line may sneak in before that
-      this.replyPending = true;
-      this.time.delayedCall(1500, () => {
-        this.replyPending = false;
-        this.coachSay(answer ? 'Brawo! Do zobaczenia na starcie!' : 'No to zapisuj się!', 'coach', 2400);
-      });
     };
-    const yes = button(this, 100, 400, 120, 58, 'TAK', 0x2e9d4f, () => close(true), 26);
-    const no = button(this, 260, 400, 120, 58, 'NIE', 0xd13b3b, () => close(false), 26);
-    [yes, no].forEach((b) => { b.c.setDepth(D + 5); b.zone.setDepth(D + 6); ui.push(b.c, b.zone); });
+    const answer = (yes) => {
+      buttons.forEach((b) => { b.c.destroy(); b.zone.destroy(); });
+      if (yes) {
+        this.eggsLeft = Math.min(CFG.EGG_MAX, this.eggsLeft + CFG.RELAY_YES_BONUS);
+        body.setText('Brawo! Dostajesz dodatkowe jajo.');
+        sfx.play('shoes');
+      } else {
+        this.eggsLeft -= CFG.RELAY_NO_PENALTY; // may go below zero: eggs found later pay the debt back
+        body.setText(`Szkoda... Tracisz ${CFG.RELAY_NO_PENALTY} jajka.`);
+        sfx.play('stumble');
+      }
+      this.refreshEggs();
+      // timers/tweens are paused while the dialog is open, so use real timers
+      let tapOk = false;
+      window.setTimeout(() => { tapOk = true; }, 600);
+      overlay.on('pointerdown', () => { if (tapOk) closeDialog(); });
+      window.setTimeout(() => { if (this.modal) closeDialog(); }, 3000);
+    };
+    const yesBtn = button(this, 100, 400, 120, 58, 'TAK', 0x2e9d4f, () => answer(true), 26);
+    const noBtn = button(this, 260, 400, 120, 58, 'NIE', 0xd13b3b, () => answer(false), 26);
+    const buttons = [yesBtn, noBtn];
+    buttons.forEach((b) => { b.c.setDepth(D + 5); b.zone.setDepth(D + 6); ui.push(b.c, b.zone); });
   }
 
   lightsOn() {
@@ -462,7 +483,7 @@ export default class Game extends Phaser.Scene {
     });
     this.time.delayedCall(700, () => {
       if (this.state !== 'run') return;
-      this.flash('Światło tylko dla płacących!', '#ffe135', 2800);
+      this.flash('Światło na stadionie tylko dla płacących!', '#ffe135', 2800);
     });
   }
 
@@ -703,6 +724,7 @@ export default class Game extends Phaser.Scene {
   // ------------------------------------------------------------------ ending
   startEnding() {
     this.state = 'ending';
+    this.hideTopPanel();
     sfx.play('catch');
     this.eggs.forEach((e) => e.obj.destroy());
     this.eggs = [];
@@ -733,6 +755,14 @@ export default class Game extends Phaser.Scene {
     });
     this.time.delayedCall(2300, () => this.groupArrives());
     this.time.delayedCall(4100, () => this.finale());
+  }
+
+  // The finale is a clean scene: hide the whole top HUD (only the mute button stays).
+  hideTopPanel() {
+    this.children.list.forEach((o) => {
+      if (o === this.tMute || o.type === 'Zone') return;
+      if (o.depth >= 100 && o.depth <= 106 && (o.y < 105 || o.type === 'Graphics')) o.setVisible(false);
+    });
   }
 
   // Phase 2 of the finale: tree, snow, music and a typed-out greeting.

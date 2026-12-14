@@ -8,6 +8,7 @@ export default class Menu extends Phaser.Scene {
 
   create() {
     setupCam(this);
+    this.leaving = false;
     this.bg = buildStadium(this);
 
     // Dziad running with the cake, forever, as decoration

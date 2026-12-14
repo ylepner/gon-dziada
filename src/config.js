@@ -29,6 +29,8 @@ export const CFG = {
   // --- items ---
   EGGS: 3,
   EGG_MAX: 9,
+  RELAY_YES_BONUS: 1, // answer TAK to the relay question: extra eggs
+  RELAY_NO_PENALTY: 3, // answer NIE: lose eggs (the counter may go negative)
   EGG_PICKUP_EVERY_M: [45, 70],
   CLOUD_EVERY_M: [150, 230], // speech-cloud pickups (club member quotes)
   EGG_SLOW: 0.35, // Dziad speed multiplier while slowed
