@@ -725,6 +725,7 @@ export default class Game extends Phaser.Scene {
   startEnding() {
     this.state = 'ending';
     this.hideTopPanel();
+    this.hideControls();
     sfx.play('catch');
     this.eggs.forEach((e) => e.obj.destroy());
     this.eggs = [];
@@ -755,6 +756,12 @@ export default class Game extends Phaser.Scene {
     });
     this.time.delayedCall(2300, () => this.groupArrives());
     this.time.delayedCall(4100, () => this.finale());
+  }
+
+  // Jump / egg buttons: hide the circles together with their labels (never just half of them).
+  hideControls() {
+    [this.btnJump, this.btnEgg].forEach((b) => [b.g, b.t, b.s].forEach((o) => o.setVisible(false)));
+    [this.eggIcon, this.tEggBtn].forEach((o) => o.setVisible(false));
   }
 
   // The finale is a clean scene: hide the whole top HUD (only the mute button stays).
