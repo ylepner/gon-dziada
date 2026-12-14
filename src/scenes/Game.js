@@ -638,7 +638,7 @@ export default class Game extends Phaser.Scene {
           it.taken = true;
           shoes(s);
           sfx.play('shoes');
-          const line = Phaser.Utils.Array.GetRandom(['O, masz nowe buty!', 'Jakie ładne nowe buty!']);
+          const line = Phaser.Utils.Array.GetRandom(['O, mam nowe buty!', 'Jakie ładne nowe buty!']);
           bubble(this, PLAYER_X + 10, this.py - 62, line, 2000, { size: 12, w: 130 });
           this.float(PLAYER_X + 40, this.py - 30, 'TURBO!', '#ffe135');
           it.obj.destroy(); it.extras?.forEach((e) => e.destroy());
